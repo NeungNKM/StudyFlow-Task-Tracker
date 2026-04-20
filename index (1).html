@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To-Do Pro UI</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    color: #e2e8f0;
+
+    background:
+        linear-gradient(rgba(2,6,23,0.7), rgba(2,6,23,0.7)),
+        url("https://images.unsplash.com/photo-1519681393784-d120267933ba");
+
+    background-size: cover;
+    background-position: center;
+}
+/* layout */
+.container {
+    display: flex;
+    height: 100vh;
+}
+
+/* clock */
+#clock {
+    position: absolute;
+    top: 15px;
+    right: 25px;
+    font-size: 14px;
+    color: #94a3b8;
+}
+
+/* left */
+.left {
+    width: 30%;
+    background: #1e293b;
+    padding: 25px;
+    border-right: 1px solid #334155;
+}
+
+/* right */
+.right {
+    width: 70%;
+    padding: 25px;
+    overflow-y: auto;
+}
+
+/* smooth scroll */
+.right::-webkit-scrollbar {
+    width: 6px;
+}
+.right::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 10px;
+}
+
+/* progress */
+.progress {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 25px;
+}
+.circle {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: conic-gradient(#22c55e 0%, #334155 0%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    transition: all 0.4s ease;
+}
+
+/* input */
+input, textarea, select {
+    width: 100%;
+    margin: 6px 0;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    background: #334155;
+    color: #e2e8f0;
+    transition: 0.2s;
+}
+input:focus, textarea:focus {
+    outline: 2px solid #22c55e;
+}
+
+/* button */
+button {
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: 0.2s;
+    color: white;
+}
+
+.add { background: #22c55e; }
+.add:hover { background: #16a34a; }
+
+.edit { background: #92400e; }
+.edit:hover { background: #b45309; }
+
+.delete { background: #7f1d1d; }
+.delete:hover { background: #991b1b; }
+
+/* task card */
+.task {
+    background: #1e293b;
+    margin: 12px 0;
+    padding: 15px;
+    border-radius: 14px;
+    border: 1px solid #334155;
+    transition: 0.3s;
+}
+.task:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+}
+
+/* checkbox */
+.checkbox {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #94a3b8;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: 0.2s;
+}
+.checked {
+    background: #22c55e;
+    transform: scale(1.1);
+}
+
+/* text */
+.done {
+    text-decoration: line-through;
+    color: #64748b;
+}
+
+/* badge */
+.badge {
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    display: inline-block;
+    margin-top: 5px;
+}
+.high { background: #7f1d1d; }
+.medium { background: #92400e; }
+.low { background: #1d4ed8; }
+
+/* fade animation */
+.fade {
+    animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn {
+    from {opacity:0; transform: translateY(10px);}
+    to {opacity:1; transform: translateY(0);}
+}
+
+/* responsive */
+@media(max-width:800px){
+    .container { flex-direction: column; }
+    .left,.right { width: 100%; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="clock"></div>
+
+<div class="container">
+
+<div class="left">
+<h2>📋 เพิ่มงาน</h2>
+
+<div class="progress">
+<div class="circle" id="progress">0%</div>
+</div>
+
+<input id="taskInput" placeholder="ชื่องาน">
+<textarea id="descInput" placeholder="รายละเอียด"></textarea>
+<input type="datetime-local" id="deadlineInput">
+
+<select id="priorityInput">
+<option value="3">🔥 สำคัญมาก</option>
+<option value="2">⚡ ปานกลาง</option>
+<option value="1">🔵 น้อย</option>
+</select>
+
+<button class="add" onclick="addTask()">เพิ่มงาน</button>
+</div>
+
+<div class="right">
+<h2>📌 รายการงาน</h2>
+<div id="list"></div>
+</div>
+
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+function save(){ localStorage.setItem("tasks", JSON.stringify(tasks)); }
+
+/* clock */
+setInterval(()=>{
+let n=new Date();
+clock.innerHTML=`📅 ${n.toLocaleDateString('th-TH')} | ⏰ ${n.toLocaleTimeString('th-TH')}`;
+},1000);
+
+/* progress */
+function updateProgress(){
+let done=tasks.filter(t=>t.done).length;
+let total=tasks.length;
+let p=total?Math.round(done/total*100):0;
+let c=document.getElementById("progress");
+c.innerText=p+"%";
+c.style.background=`conic-gradient(#22c55e ${p}%, #334155 ${p}%)`;
+}
+
+/* sort */
+function sortTasks(){
+tasks.sort((a,b)=>{
+let A=a.deadline?new Date(a.deadline):new Date(9999,0,1);
+let B=b.deadline?new Date(b.deadline):new Date(9999,0,1);
+if(A-B!==0) return A-B;
+return b.priority-a.priority;
+});
+}
+
+/* edit */
+function editTask(i){ tasks[i].editing=true; render(); }
+function saveEdit(i){
+tasks[i].text=document.getElementById("editText"+i).value;
+tasks[i].desc=document.getElementById("editDesc"+i).value;
+tasks[i].editing=false;
+save(); render();
+}
+
+/* render */
+function render(){
+sortTasks();
+let list=document.getElementById("list");
+list.innerHTML="";
+
+tasks.forEach((t,i)=>{
+let badgeClass=t.priority==3?"high":t.priority==2?"medium":"low";
+let badgeText=t.priority==3?"🔥 สำคัญมาก":t.priority==2?"⚡ ปานกลาง":"🔵 น้อย";
+
+let div=document.createElement("div");
+div.className="task fade";
+
+if(t.editing){
+div.innerHTML=`
+<input id="editText${i}" value="${t.text}">
+<textarea id="editDesc${i}">${t.desc||""}</textarea>
+<button class="add" onclick="saveEdit(${i})">💾 บันทึก</button>`;
+}else{
+div.innerHTML=`
+<div class="checkbox ${t.done?"checked":""}" onclick="toggle(${i})"></div>
+<div class="${t.done?"done":""}"><b>${t.text}</b></div>
+<div style="color:#94a3b8;">${t.desc||""}</div>
+<div style="font-size:12px;">📅 ${t.deadline||"-"}</div>
+<span class="badge ${badgeClass}">${badgeText}</span>
+<button class="edit" onclick="editTask(${i})">✏️ แก้ไข</button>
+<button class="delete" onclick="del(${i})">ลบ</button>`;
+}
+
+list.appendChild(div);
+});
+
+updateProgress();
+}
+
+/* add */
+function addTask(){
+if(!taskInput.value) return;
+tasks.push({
+text:taskInput.value,
+desc:descInput.value,
+deadline:deadlineInput.value,
+priority:parseInt(priorityInput.value),
+done:false,
+editing:false
+});
+taskInput.value=""; descInput.value=""; deadlineInput.value="";
+save(); render();
+}
+
+function toggle(i){ tasks[i].done=!tasks[i].done; save(); render(); }
+function del(i){ tasks.splice(i,1); save(); render(); }
+
+render();
+</script>
+
+</body>
+</html>
